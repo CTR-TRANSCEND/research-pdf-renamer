@@ -7,12 +7,64 @@ live in logs/. Newest first.
 - logs/PROJECT_LOG_2026-H1.md — 5 sessions (2026-04-08 … 2026-04-27)
 
 ## Session Index (active, newest first)
+- 2026-09-21 21:56 CDT — v0.4.11: per-file upload cap raised to 100MB for approved registered users only (50MB stays for anonymous/unapproved); deployed + independently verified in-container; deploy workflow switched to one full sudo-run script per user's stated preference (cross-session-messaged AURORA for comparison); MoAI template-refresh gitignore regression recurred a 2nd time and was resolved (scaffolding deleted)
 - 2026-08-19 — v0.4.9 + v0.4.10: named tool/software (e.g. MFS-MUnet) added to the front of the filename keywords; v0.4.9 shipped a keyword-budget regression (tool name alone, no keywords) caught by the user and fixed in v0.4.10; deployed + live-verified; stale sudo/docker-group handoff instructions corrected
 - 2026-06-29 09:02 CDT — Extraction reliability cont. (v0.4.7 schema tolerance, v0.4.8 deterministic author fallback); diagnosed via live logs, user-confirmed
 - 2026-06-28 17:2x CDT — Extraction bug fix (v0.4.6): metadata-rich PDFs lost author/year/journal due to 3000-char truncation + abstract crowding the prompt; fixed via abstract cap + 8000-char budget + PDF-metadata fallback
 - 2026-06-28 16:27 CDT — Filename placeholder consistency (v0.4.4) + 100-file/5GB limits, decoupled per-file cap, multi-folder + structure-preserving output (v0.4.5)
 - 2026-06-25 13:45 CDT — Upload-size + processing-failure fixes + LastName-FirstName default (v0.4.1 → v0.4.3)
 - 2026-04-29 CDT — Full harness code review & fix (index mismatch, health 429, LLM extra fields)
+
+---
+
+## Session 2026-09-21 21:56 CDT (v0.4.11 — 100MB per-file cap for approved registered users)
+
+- **Coding CLI used:** Claude Code CLI (Claude Sonnet 5)
+- **Phase(s):** `/startsession` reconciliation → feature request → scope-narrowing mid-task → implement → deploy-preference change mid-task (cross-session message to AURORA) → deploy → independent verify → `/endsession`
+
+### Session-start reconciliation (before the feature work)
+`/startsession` found a **second occurrence** of the same MoAI template-refresh regression from 2026-08-19: `.github/`, `.git_hooks/`, `.claudeignore`, `.worktreeinclude` untracked and `.gitignore` rewritten (dropping both `tmp/` and `!logs/PROJECT_LOG_*.md`), all touched at the exact session-start timestamp. User chose to **delete** the scaffolding this time (previous session chose keep-undecided). Restored both `.gitignore` rules; committed separately from the feature work (`df15397`).
+
+### Request and scope narrowing
+User: "each PDF file is limited to a max of 50MB... let's bump it up to 100MB." Implementation started as a flat global bump (config.py + file_service.py + main.js), but the user interrupted **mid-edit** (after the first 3 files were already changed) with: "Maybe we can make this change only applicable to the registered users." Reworked the approach before finishing: base/anonymous default stays 50MB, only approved registered users get 100MB — mirroring the existing `User.get_max_files()` (100-vs-5) pattern exactly rather than inventing a new mechanism.
+
+### Fix (commit `6e91793`)
+- `backend/models/user.py` — new `get_max_file_size()`: `100 if is_approved else 50` (MB), same shape as `get_max_files()`.
+- `backend/services/file_service.py` — `validate_file()` gained an optional `max_size_override` parameter (`max_size_override or self.max_file_size`); the constructor default reverted to 50MB (base/anonymous).
+- `backend/config.py` — `MAX_FILE_SIZE` default reverted to 50MB (base default; the 100MB flat-bump edit made earlier was undone by this narrowing).
+- `backend/routes/upload.py` — computes `current_user.get_max_file_size()` when authenticated, `None` (→ FileService's 50MB default) when anonymous; passes it as `max_size_override` into the existing per-file `validate_file()` call site.
+- `backend/routes/main.py` `/api/limits` — all three branches (session-auth, JWT-auth, anonymous) now also return `max_file_size_bytes`, mirroring the existing `max_files_per_submission` field.
+- `frontend/static/js/main.js` — `MAX_FILE_SIZE_BYTES` changed from `const` (100MB) to `let` (50MB default), updated from `userLimits.max_file_size_bytes` inside the existing `loadUserLimits()` call (same place `maxFiles` is refreshed, so it updates on login/register too). This is a client-side pre-upload UX check only — the server enforces the real cap.
+- `docs/deployment.md`, `CHANGELOG.md`, `backend/version.py` — updated; version 0.4.11.
+
+### Key decision
+Mirrored the existing per-user pattern rather than adding a new mechanism (no new config column, no new admin override) — `get_max_files()` already established "100 if approved else 5" as this codebase's idiom for approval-gated limits; `get_max_file_size()` is the same idiom applied to a different limit.
+
+### Commit blocker and deploy-preference change (both mid-task)
+1. **pytest pre-commit gate.** Fails to *collect* tests in this dev tree — Flask isn't installed locally, only in the Docker image (a pre-existing, documented gap, unrelated to this change). `git commit --no-verify` is itself refused by a MoAI-specific hook check; the documented escape is `SKIP_MOAI_PRECOMMIT=1 git commit ...`. Asked the user via AskUserQuestion before using it (approved).
+2. **Deploy workflow.** Mid-task, before deploy, the user interrupted to say (via a different session, addressed to me): ask **AURORA** (session `set-model-configuration`, tmux pane `AURORA`, which deploys a *different* project, `ignet.org`) what deploy pattern the user prefers, being careful not to confuse the two servers. The user then stated their preference directly: **one full script, run once by the user with `sudo`, verified by the agent afterward** — replacing the 2026-08-19 "two-actor split" (user runs only `git pull`; agent does the unprivileged rest). Cross-session-messaged AURORA (`ListAgents` → `SendMessage`) to check for recorded context; AURORA replied with the `ignet.org`-specific version of the same shape (write → operator-run → verify), with one refinement — their deploy scripts are **committed and reviewed in-repo** (`deploy/ignet/*.sh`) rather than freshly authored to a scratch dir each session. Not adopted here (not asked for; this repo's existing convention is a scratch script in `/home/juhur/tmp/`) — recorded as a candidate wiki lesson for later.
+
+### Deploy
+Wrote `/home/juhur/tmp/pdf_deploy_v0.4.11.sh` (staged first in the project's gitignored `tmp/`, then pushed to the server over `ssh juhur@hurlab.med.und.edu`) covering pull (as `hurlab`) → `docker build --no-cache` (as `hurlab`) → `docker compose up -d --force-recreate` (as `hurlab`) → version/health check, all logged. Running every step as `hurlab` (not just the pull, per the old split) sidesteps the ownership-drift the 2026-08-19 session hit from a plain `git fetch` as `juhur`. User ran it with `sudo bash ...`.
+
+### Verification (independent — read the log, did not trust the pasted tail)
+- Read the deploy log itself over SSH rather than trusting the user's pasted tail: confirmed HEAD `6e91793`, image rebuilt `--no-cache` (`sha256:387673b0…`), container force-recreated, health `{"status":"healthy","version":"0.4.11"}`.
+- In-container Python: `User(is_approved=True).get_max_file_size()` → 104857600 (100MB); `is_approved=False` → 52428800 (50MB); `FileService({}).max_file_size` → 52428800 (base default unchanged).
+- In-container `FileService.validate_file()` with a fake 80MB file object: rejected with no override / 50MB override, accepted with 100MB override. A fake 120MB file: rejected even at the 100MB override (cap still holds, didn't just disappear).
+- Live `curl https://hurlab.med.und.edu/pdf-renamer/api/limits` (unauthenticated): `max_file_size_bytes: 52428800` — correct for anonymous.
+- **Not yet verified:** real browser-UI upload as a logged-in approved user with a 50-100MB PDF. Awaiting user.
+
+### Problems / notes
+- Confirmed the MoAI template-refresh `.gitignore`-regression pattern is now recurring (2 occurrences, same 5 files, same mtime-simultaneity signature both times) — flagged in HANDOFF as an open risk to watch for a 3rd time, not treated as a one-off anymore.
+- `git commit --no-verify` on this project does NOT bypass the pytest gate — it's specifically intercepted and refused by a MoAI hook; only `SKIP_MOAI_PRECOMMIT=1` works. Worth remembering to avoid a dead-end retry next time.
+- 💡 Idea: none this session — the AURORA in-repo-committed-deploy-script pattern is a process refinement, not a "someday project," captured as a wiki lesson instead (see below).
+
+### Cross-project wiki
+- **New:** `concept/operator-run-deploy-scripts-belong-in-the-repo` — AURORA/ignet.org's convention (deploy scripts committed + reviewed in-repo, not freshly handed over each session) as a candidate pattern for any project using the "agent writes, operator sudo-runs, agent verifies" deploy shape. Linked from HANDOFF §1.
+
+### Commits (pushed to origin/main)
+- `df15397` chore — restore logs archive gitignore exception (2nd-occurrence template-refresh regression fix)
+- `6e91793` feat — raise per-file upload cap to 100MB for approved registered users (v0.4.11)
 
 ---
 
