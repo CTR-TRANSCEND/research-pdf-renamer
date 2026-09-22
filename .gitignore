@@ -105,6 +105,7 @@ ehthumbs.db
 *.log
 logs/*
 !logs/.gitkeep
+!logs/PROJECT_LOG_*.md
 *.tmp
 *.temp
 *.bak
