@@ -260,7 +260,9 @@ function switchMode(mode) {
 
 // File size limits (must mirror server-side MAX_CONTENT_LENGTH).
 // Per-file hard cap rejects upload; total size soft cap warns only.
-const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;          // 50 MB per file (hard)
+// Per-file cap starts at the anonymous/base default and is raised to the
+// user's actual cap (100MB for approved users) once loadUserLimits() returns.
+let MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;            // 50 MB per file (hard, anonymous default)
 const TOTAL_SIZE_WARN_BYTES = 1000 * 1024 * 1024;      // 1 GB combined — warn
 const MAX_TOTAL_SIZE_BYTES = 5000 * 1024 * 1024;       // 5 GB combined — hard (mirrors server MAX_CONTENT_LENGTH)
 
@@ -1309,6 +1311,9 @@ async function loadUserLimits() {
     try {
         const response = await axios.get('limits');
         userLimits = response.data;
+        if (userLimits?.max_file_size_bytes) {
+            MAX_FILE_SIZE_BYTES = userLimits.max_file_size_bytes;
+        }
         updateLimitsDisplay();
     } catch (error) {
         console.error('Error loading limits:', error);

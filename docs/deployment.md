@@ -186,7 +186,7 @@ DATABASE_URL=mysql+pymysql://pdfrenamer:password@localhost:3306/pdfrenamer
 | `FLASK_ENV` | Flask environment | `production` |
 | `APPLICATION_ROOT` | URL path prefix | `/pdf-renamer` |
 | `MAX_CONTENT_LENGTH` | Max upload size, whole request (bytes) | `5242880000` (5000MB) |
-| `MAX_FILE_SIZE` | Max size per single file (bytes) | `52428800` (50MB) |
+| `MAX_FILE_SIZE` | Max size per single file, base/anonymous default (bytes) | `52428800` (50MB) |
 | `INACTIVITY_TIMEOUT_MINUTES` | Session timeout | `30` |
 | `ALLOW_PRIVATE_IPS` | Allow private IPs for LLM URLs | `false` |
 
@@ -577,7 +577,13 @@ location /pdf-renamer/ {
 > proxy value is smaller (earlier configs used `50M`/`500M`), Nginx rejects
 > larger submissions with HTTP 413 *before* the request reaches Flask — the user
 > sees "maximum allowed" even though the app would have accepted the upload. Keep
-> the two values in sync. The per-file cap is separate (`MAX_FILE_SIZE`, 50 MB).
+> the two values in sync. The per-file cap is separate (`MAX_FILE_SIZE`, 50 MB
+> base default). Approved registered users get a higher 100 MB per-file cap
+> (`User.get_max_file_size()`); anonymous and unapproved users stay at the
+> `MAX_FILE_SIZE` env default. A full 100-file session at the raised 100 MB
+> cap can reach 10000 MB, above the current 5000 MB `MAX_CONTENT_LENGTH` — the
+> per-request ceiling still applies on top of the per-file cap and was not
+> raised by this change.
 
 Set `APPLICATION_ROOT=/pdf-renamer` in your `.env` file so the app generates correct URLs under the sub-path. If serving at the root (`/`), no `APPLICATION_ROOT` is needed.
 

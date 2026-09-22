@@ -2,6 +2,12 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.11] - 2026-09-21
+
+### Changed
+
+- **Per-file upload cap raised to 100MB for approved registered users.** The 50MB per-file limit was too strict for large research PDFs. Anonymous and unapproved-registered users stay at the original 50MB cap; approved users (including admins) now get 100MB, via a new `User.get_max_file_size()` mirroring the existing per-user `get_max_files()` pattern. `FileService.validate_file()` takes an optional `max_size_override` so the same service instance enforces either cap per-request. `/api/limits` now reports `max_file_size_bytes` so the frontend's pre-upload size check matches the server-enforced cap for the current user.
+
 ## [0.4.10] - 2026-08-19
 
 ### Fixed

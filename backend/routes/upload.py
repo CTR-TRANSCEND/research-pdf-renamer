@@ -140,8 +140,10 @@ def upload_files():
         # Check file count limits
         if current_user and current_user.is_authenticated:
             max_files = current_user.get_max_files()
+            max_file_size = current_user.get_max_file_size()
         else:
             max_files = 5
+            max_file_size = None  # anonymous -> FileService's own default (50MB)
 
         if len(files) > max_files:
             return jsonify(
@@ -176,7 +178,9 @@ def upload_files():
             path = paths[i] if paths and i < len(paths) else file.filename
             try:
                 # Validate file size, magic bytes, and extension BEFORE writing to disk
-                is_valid, validation_msg = file_svc.validate_file(file)
+                is_valid, validation_msg = file_svc.validate_file(
+                    file, max_size_override=max_file_size
+                )
                 if not is_valid:
                     save_errors.append(f"{path}: {validation_msg}")
                     continue

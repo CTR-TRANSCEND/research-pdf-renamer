@@ -35,6 +35,7 @@ def get_limits():
         return jsonify(
             {
                 "max_files_per_submission": max_files,
+                "max_file_size_bytes": current_user.get_max_file_size(),
                 "is_registered": True,
                 "is_approved": current_user.is_approved,
                 "is_admin": current_user.is_admin,
@@ -57,6 +58,7 @@ def get_limits():
                     return jsonify(
                         {
                             "max_files_per_submission": max_files,
+                            "max_file_size_bytes": user.get_max_file_size(),
                             "is_registered": True,
                             "is_approved": user.is_approved,
                             "is_admin": user.is_admin,
@@ -69,10 +71,11 @@ def get_limits():
             # LOG-002: Specific JWT exception handling (covers DecodeError, InvalidSignatureError, etc.)
             pass  # Invalid token, fall through to anonymous
 
-    # Anonymous users: 5 files per submission
+    # Anonymous users: 5 files per submission, 50MB per file (base default)
     return jsonify(
         {
             "max_files_per_submission": 5,
+            "max_file_size_bytes": 50 * 1024 * 1024,
             "is_registered": False,
             "is_approved": False,
             "is_admin": False,

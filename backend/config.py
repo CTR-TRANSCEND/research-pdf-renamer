@@ -97,6 +97,8 @@ class Config:
     # Per-file size cap (independent of the whole-request cap above). A single
     # PDF may not exceed this. Decoupled from MAX_CONTENT_LENGTH so the request
     # ceiling can grow without weakening the per-file limit.
+    # This is the base/anonymous cap; approved registered users get a higher
+    # cap via User.get_max_file_size() (see backend/models/user.py).
     MAX_FILE_SIZE = int(os.environ.get("MAX_FILE_SIZE", 50 * 1024 * 1024))
 
     # Max characters of extracted PDF text sent to the LLM. The title page's

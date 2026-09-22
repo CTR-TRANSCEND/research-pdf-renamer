@@ -48,6 +48,16 @@ class User(UserMixin, db.Model):
         # Default: 100 for approved users, 5 for unapproved
         return 100 if self.is_approved else 5
 
+    def get_max_file_size(self):
+        """
+        Get the per-file size cap in bytes for this user.
+
+        Returns:
+            - 100MB for approved users (including admins)
+            - 50MB for unapproved registered users (same as anonymous)
+        """
+        return (100 if self.is_approved else 50) * 1024 * 1024
+
     def is_user_active(self):
         """Check if user is active (approved, active, and not deactivated)."""
         return self.is_approved and self.is_active and self.deactivated_at is None

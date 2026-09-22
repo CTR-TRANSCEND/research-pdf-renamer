@@ -143,6 +143,8 @@ class FileService:
         self.temp_folder = self.config.get("TEMP_FOLDER") or "temp"
         # Per-file cap (NOT the whole-request MAX_CONTENT_LENGTH, which is much
         # larger to allow a full multi-file session). validate_file() enforces this.
+        # This is the base/anonymous default; validate_file() accepts a
+        # per-request override so approved registered users get a higher cap.
         self.max_file_size = (
             self.config.get("MAX_FILE_SIZE") or 50 * 1024 * 1024
         )  # 50MB per file
@@ -379,8 +381,13 @@ class FileService:
         """Check if file is a PDF."""
         return filename.lower().endswith(".pdf")
 
-    def validate_file(self, file) -> Tuple[bool, str]:
-        """Validate uploaded file with streaming and early checks."""
+    def validate_file(self, file, max_size_override=None) -> Tuple[bool, str]:
+        """Validate uploaded file with streaming and early checks.
+
+        max_size_override lets the caller apply a per-request cap (e.g. a
+        higher limit for approved registered users) instead of the
+        service-wide self.max_file_size default.
+        """
         if file is None:
             return False, "No file provided"
 
@@ -393,10 +400,11 @@ class FileService:
         size = file.tell()
         file.seek(0)
 
-        if size > self.max_file_size:
+        max_size = max_size_override or self.max_file_size
+        if size > max_size:
             return (
                 False,
-                f"File too large. Maximum size is {self.max_file_size / (1024 * 1024):.1f}MB",
+                f"File too large. Maximum size is {max_size / (1024 * 1024):.1f}MB",
             )
 
         if size == 0:
