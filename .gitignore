@@ -430,3 +430,14 @@ register-modal-*.png
 # Restored 2026-09-30 — rules dropped by the v3.1.3 template sync (from b669602^)
 !logs/PROJECT_LOG_*.md
 tmp/
+
+# MoAI-generated tooling files — kept local, never published (2026-09-30)
+/.agents/
+/.claudeignore
+/.git_hooks/
+/.github/actions/detect-language/action.yml
+/.github/branch-protection.json.gtmpl
+/.github/labels.yml
+/.github/workflows/label-sync.yml
+/.worktreeinclude
+/AGENTS.md
