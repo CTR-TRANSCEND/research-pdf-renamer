@@ -1136,6 +1136,7 @@ def manage_llm_settings():
                         "description": "UND campus AI gateway (key from NEBULA_UND_API_KEY on the server)",
                         "requires_api_key": False,
                         "url": SystemSettings.get_provider_url("nebula-und"),
+                        "default_model": NEBULA_UND_DEFAULT_MODEL,
                     },
                 },
             }
@@ -1294,6 +1295,9 @@ def manage_llm_settings():
 
 
 _PROVIDER_MODEL_KEY = "llm_model:"
+# The deployment NDResHub runs against the same gateway (verified 2026-12-08).
+# Used when the admin clicks "Fetch Models" before typing a model name.
+NEBULA_UND_DEFAULT_MODEL = "gpt-5.6-luna"
 _LLM_PROVIDERS = ("openai", "ollama", "openai-compatible", "lm-studio", "nebula-und")
 
 
@@ -1336,11 +1340,7 @@ def _test_nebula_und_connection(server_url, model):
             }
         ), 400
 
-    model = (model or "").strip()
-    if not model:
-        return jsonify(
-            {"success": False, "error": "Type the NebulaUND model / deployment name first, then test."}
-        ), 400
+    model = (model or "").strip() or NEBULA_UND_DEFAULT_MODEL
 
     base_url = _normalize_openai_compatible_url(server_url)
     headers = {"Authorization": f"Bearer {api_key}", "api-key": api_key}

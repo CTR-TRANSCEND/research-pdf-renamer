@@ -2,6 +2,12 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.14] - 2026-12-08
+
+### Fixed
+
+- **NebulaUND works like NDResHub out of the box.** The model field is pre-filled with `gpt-5.6-luna` (the deployment NDResHub uses on the same gateway), and "Fetch Models" no longer fails with an empty model field — it tests that default. Previously the admin had to type a model before clicking Fetch Models, the reverse of every other provider's flow.
+
 ## [0.4.13] - 2026-12-08
 
 ### Fixed

@@ -1048,7 +1048,9 @@
                         if (apiKeyLabel) {
                             apiKeyLabel.innerHTML = 'API Key <span class="text-red-500">*</span> <span class="text-gray-500">(set NEBULA_UND_API_KEY in the server .env)</span>';
                         }
-                        nebulaModelInput.value = (settings.models_by_provider || {})['nebula-und'] || '';
+                        nebulaModelInput.value = (settings.models_by_provider || {})['nebula-und']
+                            || ((settings.available_providers || {})['nebula-und'] || {}).default_model
+                            || '';
                     }
 
                     // Handle context window and API key visibility for LM Studio
@@ -1294,6 +1296,8 @@
                     }
                 } else if (selectedProvider === 'nebula-und') {
                     // NebulaUND: the key was accepted; the model name stays a typed field
+                    const nebulaInput = document.getElementById('nebula-model-input');
+                    if (!nebulaInput.value.trim() && allModels.length) nebulaInput.value = allModels[0];
                     modelHelpText.textContent = 'Key, URL and model accepted — click Save to use NebulaUND.';
                 } else if (selectedProvider === 'openai-compatible') {
                     // OpenAI-compatible: all returned models are usable (JIT loading assumed)
