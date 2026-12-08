@@ -7,7 +7,7 @@ live in logs/. Newest first.
 - logs/PROJECT_LOG_2026-H1.md — 5 sessions (2026-04-08 … 2026-04-27)
 
 ## Session Index (active, newest first)
-- 2026-12-08 — v0.4.12: NebulaUND (UND AI gateway) provider added after reviewing NDResHub's integration; committed + pushed `16460d6`; deployed by owner 15:24 CST (log: Deploy OK); key added after container start → agent force-recreated container (key now set); admin-panel switch pending
+- 2026-12-08 15:55 CST — v0.4.12→v0.4.16: NebulaUND (UND AI gateway) provider adopted from NDResHub's working config, per-provider model memory, Fetch Models fixed then hidden (gateway refuses model lists), Test Saved Settings button; all deployed by owner (4 sudo-script runs) + verified server-side
 - 2026-09-21 21:56 CDT — v0.4.11: per-file upload cap raised to 100MB for approved registered users only (50MB stays for anonymous/unapproved); deployed + independently verified in-container; deploy workflow switched to one full sudo-run script per user's stated preference (cross-session-messaged AURORA for comparison); MoAI template-refresh gitignore regression recurred a 2nd time and was resolved (scaffolding deleted)
 - 2026-08-19 — v0.4.9 + v0.4.10: named tool/software (e.g. MFS-MUnet) added to the front of the filename keywords; v0.4.9 shipped a keyword-budget regression (tool name alone, no keywords) caught by the user and fixed in v0.4.10; deployed + live-verified; stale sudo/docker-group handoff instructions corrected
 - 2026-06-29 09:02 CDT — Extraction reliability cont. (v0.4.7 schema tolerance, v0.4.8 deterministic author fallback); diagnosed via live logs, user-confirmed
@@ -18,16 +18,24 @@ live in logs/. Newest first.
 
 ---
 
-## Session 2026-12-08 (v0.4.12 — NebulaUND provider)
+## Session 2026-12-08 15:55 CST (v0.4.12 → v0.4.16 — NebulaUND provider and admin LLM UX)
 
-- **Coding CLI used:** Claude Code CLI (Claude Opus 5.5)
-- **Request:** review how NDResHub's compose page uses the NebulaUND (Microsoft Foundry / Azure APIM) endpoint; adopt it here if possible, else add a provider. Owner instruction: never disclose the key (later: last 4 chars OK for rotation).
-- **Finding:** existing `openai-compatible` provider is incompatible on 3 of 4 axes — auth (`api-key` header required; Bearer-only rejected), `max_completion_tokens` (≤4096) instead of `max_tokens`, and no `temperature` (model accepts only default). Path shape (`…/openai/v1` + `/chat/completions`) already matched.
-- **Change (`16460d6`):** new `nebula-und` provider in `llm_service.py`, `admin.py` (key status last-4 only, own connection test using env key only, never from browser), `settings.py` (own `nebula_und_url` key — fixes a latent fallback that would have overwritten `ollama_url`), `validators.py` (accept `…/openai[/v1]`), `admin.html` (typed model field, no key input), `config.py`, docs, version 0.4.12.
-- **Verification:** py_compile all; inline admin JS `node --check` 0; validator 9/9; real `LLMService` with fake HTTP client (scratch venv: httpx+pydantic, openai stubbed) — NebulaUND sends both headers, `max_completion_tokens: 4096`, no temperature/max_tokens; LM Studio and openai-compatible unchanged; dummy-key leak scan 0 lines. Commit hook passed without bypass (heavy gate now opt-in).
-- **Deploy:** `/home/juhur/tmp/pdf_deploy_v0.4.12.sh` (sha256 `b0587351…`) — independent reviewer: no secret-leak path; 3 false-success paths fixed (health-wait fail, `curl -f` local+public, version assert) plus build timeout, `GIT_TERMINAL_PROMPT=0`, compose `.env` parse guard with suppressed detail, log chown. Non-sudo lines rehearsed on host. **Not run yet** — owner adds key to server `.env`, runs script, then selects NebulaUND in admin panel.
-- **Deploy result:** owner ran the script 15:23 CST → `Deploy OK` (HEAD `8dc4fb2`, healthy, 0.4.12, local+public health 200). Key added to `.env` at 15:25:32, after container start (15:24:29), so log + container showed `NOT set`; agent ran `docker compose up -d --force-recreate pdf-renamer` as juhur (docker group; `.env` parse check first, details suppressed) → healthy, key `set`. Deploy dir clean except pre-existing untracked `pdf-examples/` (2026-04-30). Active provider still `openai-compatible` / `openai/gpt-oss-20b`; `nebula_und_url` not yet saved.
-- **Not verified:** gateway reachability from hurlab server; actual NebulaUND extraction quality on real PDFs; the sudo/build/recreate steps.
+- **Coding CLI used:** Claude Code CLI (Claude Opus 5.5; closed on Sonnet 5.5)
+- **Phase(s):** `/startsession` → request → provider implementation + deploy → four rounds of owner feedback → quick-test feature → `/endsession`
+- **Request:** "NEVER release the secret key. Review NDResHub and how its compose page works with AI. I have linked NebulaUND. Can the renamer adopt it? If not, add a new endpoint option." Key rule: never disclose it (later relaxed: last 4 chars OK for rotation).
+- **Finding:** the existing `openai-compatible` provider fails on 3 axes (auth header `api-key`, `max_completion_tokens` ≤4096, no temperature). Request shape taken from NDResHub `backend/app/llm/research_question.py`; URL + model read from NDResHub's own `resolve_setting()` (key never read).
+- **Versions (all pushed + deployed + `Deploy OK`):** `16460d6` v0.4.12 provider; `164c6b5` v0.4.13 chat-completion probe + per-provider model memory; `f6cf6d5` 403→model/deployment message (measured); `66442e8` v0.4.14 model pre-filled; `2aeec0f` v0.4.15 Fetch Models hidden for NebulaUND; `4ce6b1e` v0.4.16 **Test Saved Settings** (`POST /api/admin/llm-test`). Docs commits `8dc4fb2`, `54166d3`.
+- **Files touched:** `backend/services/llm_service.py`, `backend/routes/admin.py`, `backend/models/settings.py`, `backend/utils/validators.py`, `backend/config.py`, `backend/version.py`, `frontend/templates/admin.html`, `CHANGELOG.md`, `.env.example`, `docs/deployment.md`, `tmp/pdf_deploy_v0.4.12…16.sh` (gitignored, server copies in `/home/juhur/tmp/`).
+- **Decisions:** separate `nebula-und` provider rather than patching openai-compatible (LM Studio untouched); key env-only, never in UI/DB/logs; own `nebula_und_url` setting; deploy via the sudo script run by the owner, agent verifies over `ssh juhur@hurlab.med.und.edu`.
+- **Problems and resolutions:**
+  - Unknown provider fell back to `ollama_url` → dedicated `nebula_und_url` key. Validator rejected `/openai/v1` → narrow regexp allow.
+  - **Key added after the container started** → deploy log + container read `NOT set`; agent force-recreated the container (docker group, no sudo) → `set`. Lesson: add env keys before the script, or recreate.
+  - **Owner correction (twice): "NDResHub already works — just do what it does."** I had added a `/models` call to Fetch Models that NDResHub never makes; the gateway answers 403 to it, so a valid key looked rejected, and then "Could not connect" came from the Ollama-style path. Fix: probe with a chat completion, then pre-fill the model, then hide the button. Lesson: when a working reference exists, copy its whole interaction, not just the request shape.
+  - A throwaway-container test printed nothing (`docker run` without `-i`) — caught by the empty output, rerun with a script file.
+  - Deploy-script review (read-only agent): 3 false-success paths fixed (health wait fails, `curl -f` local+public, version assertion) + build timeout, `GIT_TERMINAL_PROMPT=0`, compose `.env` parse guard with suppressed output, log chown.
+- **Verification:** `py_compile` + admin inline JS `node --check` each round; validator 9/9; real `LLMService` request capture (both headers, `max_completion_tokens: 4096`, no temperature; LM Studio/openai-compatible unchanged); prod container: DNS + chat 200, real NebulaUND extraction (Smith 2023 Nature Methods, correct fields), 4 model-list endpoints tested (all refused), throwaway-container tests of probe (good/bad model/bad key), model memory, `llm-test` (200 in 2.4 s; bad model → 400 `api_error`); live version 0.4.16, healthy; saved DB state provider `nebula-und`, model `gpt-5.6-luna`. Key value never printed (presence + last-4 only).
+- **Not verified:** browser rendering of v0.4.16 (button text/hide/result line); a real PDF through NebulaUND; behavior on large batches / rate limits of the gateway.
+- **Completed this session:** NebulaUND adoption, per-provider model memory, quick-test feature.
 
 ## Session 2026-09-21 21:56 CDT (v0.4.11 — 100MB per-file cap for approved registered users)
 
