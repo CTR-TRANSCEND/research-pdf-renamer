@@ -19,7 +19,11 @@ main = Blueprint("main", __name__)
 @main.route("/")
 def index():
     """Serve the main application page."""
-    return render_template("index.html")
+    # Names the active provider on the page (NebulaUND gets a link to its UIT page).
+    # LLM_PROVIDER is updated in place when an admin saves settings.
+    return render_template(
+        "index.html", llm_provider=current_app.config.get("LLM_PROVIDER")
+    )
 
 
 @main.route("/api/limits")

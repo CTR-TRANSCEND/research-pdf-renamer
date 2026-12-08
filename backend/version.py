@@ -1,6 +1,6 @@
 """Version information for Research PDF File Renamer."""
 
-__version__ = "0.4.17"
+__version__ = "0.4.18"
 VERSION_INFO = {
     "major": 0,
     "minor": 4,

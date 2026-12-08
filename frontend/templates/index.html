@@ -109,7 +109,11 @@
                     <i class="fas fa-robot text-blue-600 mt-1 mr-3"></i>
                     <div>
                         <h3 class="font-semibold">AI-Powered</h3>
+                        {% if llm_provider == 'nebula-und' %}
+                        <p class="text-sm text-gray-600">Smart metadata extraction powered by <a href="https://campus.und.edu/campus-services/uit/cio/nebula-und.html" target="_blank" rel="noopener noreferrer" class="text-indigo-700 underline hover:text-indigo-900">NebulaUND</a>, UND's campus AI platform</p>
+                        {% else %}
                         <p class="text-sm text-gray-600">Smart metadata extraction using the UND campus AI gateway or a local LLM</p>
+                        {% endif %}
                     </div>
                 </div>
                 <div class="flex items-start">

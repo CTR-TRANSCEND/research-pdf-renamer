@@ -2,6 +2,12 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.18] - 2026-12-08
+
+### Changed
+
+- **Homepage names NebulaUND when it is the active provider.** With `nebula-und` selected in the admin LLM settings, the "AI-Powered" feature reads "powered by NebulaUND, UND's campus AI platform", linking to the UIT page (https://campus.und.edu/campus-services/uit/cio/nebula-und.html, new tab). Other providers keep the generic wording. The index route passes the live `LLM_PROVIDER`, so the text follows an admin Save without a restart. Covered by `tests/integration/test_homepage_provider.py`; purged CSS rebuilt for the link classes.
+
 ## [0.4.17] - 2026-12-08
 
 ### Fixed
