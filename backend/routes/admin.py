@@ -1066,6 +1066,9 @@ def manage_llm_settings():
             {
                 "current_provider": llm_settings["provider"],
                 "current_model": llm_settings["model"],
+                "models_by_provider": _models_by_provider(
+                    llm_settings["provider"], llm_settings["model"]
+                ),
                 "ollama_url": ollama_url,
                 "api_keys": {
                     "openai": {
@@ -1236,6 +1239,10 @@ def manage_llm_settings():
         # Always update provider and model
         SystemSettings.set_llm_provider(provider, user_id=user_id)
         SystemSettings.set_llm_model(model, user_id=user_id)
+        # Also remember the model per provider, so switching providers and back
+        # restores each one's last model instead of sharing a single value.
+        if model:
+            SystemSettings.set_setting(_PROVIDER_MODEL_KEY + provider, model, user_id=user_id)
 
         # Save provider-specific URL for each provider
         if provider in url_providers and ollama_url:
@@ -1286,12 +1293,35 @@ def manage_llm_settings():
         )
 
 
-def _test_nebula_und_connection(server_url):
+_PROVIDER_MODEL_KEY = "llm_model:"
+_LLM_PROVIDERS = ("openai", "ollama", "openai-compatible", "lm-studio", "nebula-und")
+
+
+def _models_by_provider(current_provider, current_model):
+    """Last-saved model per provider; the active one falls back to llm_model.
+
+    The fallback covers installs saved before per-provider memory existed.
+    """
+    from backend.models import SystemSettings
+
+    remembered = {
+        p: SystemSettings.get_setting(_PROVIDER_MODEL_KEY + p) for p in _LLM_PROVIDERS
+    }
+    if current_provider and not remembered.get(current_provider) and current_model:
+        remembered[current_provider] = current_model
+    return remembered
+
+
+def _test_nebula_und_connection(server_url, model):
     """Probe the NebulaUND gateway with the server-side key.
 
     The key comes only from NEBULA_UND_API_KEY and is never accepted from the
     browser, logged, or returned. The gateway (Azure APIM) reads the key from
     the "api-key" header, so both that and Bearer are sent.
+
+    The gateway answers 403 to GET /models even with a valid key (measured
+    2026-12-08), so the probe is a minimal chat completion against the typed
+    model: it tests the key, the URL and the model name in one call.
     """
     import os
     import requests
@@ -1306,10 +1336,26 @@ def _test_nebula_und_connection(server_url):
             }
         ), 400
 
+    model = (model or "").strip()
+    if not model:
+        return jsonify(
+            {"success": False, "error": "Type the NebulaUND model / deployment name first, then test."}
+        ), 400
+
     base_url = _normalize_openai_compatible_url(server_url)
     headers = {"Authorization": f"Bearer {api_key}", "api-key": api_key}
     try:
-        response = requests.get(f"{base_url}/v1/models", headers=headers, timeout=10)
+        # Same request shape as extraction: max_completion_tokens, no temperature.
+        response = requests.post(
+            f"{base_url}/v1/chat/completions",
+            headers=headers,
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": "Reply with OK."}],
+                "max_completion_tokens": 16,
+            },
+            timeout=30,
+        )
     except requests.exceptions.Timeout:
         return jsonify({"success": False, "error": "NebulaUND gateway timed out."}), 400
     except requests.exceptions.ConnectionError:
@@ -1317,40 +1363,31 @@ def _test_nebula_und_connection(server_url):
             {"success": False, "error": "Could not reach the NebulaUND gateway. Verify the URL."}
         ), 400
 
-    if response.status_code in (401, 403):
-        return jsonify(
-            {
-                "success": False,
-                "error": f"NebulaUND rejected the key (HTTP {response.status_code}). "
-                "Check NEBULA_UND_API_KEY on the server.",
-            }
-        ), 400
-
-    models = []
-    if response.status_code == 200:
-        try:
-            models = [m.get("id", "") for m in response.json().get("data", []) if m.get("id")]
-        except (ValueError, AttributeError):
-            models = []
+    status = response.status_code
+    if status == 200:
         return jsonify(
             {
                 "success": True,
-                "message": f"Connected to NebulaUND ({len(models)} models listed)",
-                "models": models,
-                "loaded_models": models,
-                "model_count": len(models),
-                "loaded_count": len(models),
+                "message": f"Connected to NebulaUND: key, URL and model '{model}' accepted",
+                "models": [model],
+                "loaded_models": [model],
+                "model_count": 1,
+                "loaded_count": 1,
                 "server_type": "openai-compatible",
             }
         )
-
-    return jsonify(
-        {
-            "success": False,
-            "error": f"NebulaUND answered HTTP {response.status_code} for the model list. "
-            "The gateway may not offer a list: type the model / deployment name and save.",
-        }
-    ), 400
+    if status in (401, 403):
+        error = (
+            f"NebulaUND rejected the key (HTTP {status}). Check NEBULA_UND_API_KEY on the server."
+        )
+    elif status in (400, 404):
+        error = (
+            f"NebulaUND answered HTTP {status}: the key passed, but the model / deployment "
+            f"name '{model}' or the URL path is likely wrong."
+        )
+    else:
+        error = f"NebulaUND answered HTTP {status}. Try again, or check the gateway URL."
+    return jsonify({"success": False, "error": error}), 400
 
 
 @admin.route("/test-ollama-connection", methods=["POST"])
@@ -1380,7 +1417,7 @@ def test_ollama_connection():
         ), 400
 
     if provider == "nebula-und":
-        return _test_nebula_und_connection(ollama_url)
+        return _test_nebula_und_connection(ollama_url, data.get("model"))
 
     # If API key is not provided in request, try to read from environment variables
     if not api_key:

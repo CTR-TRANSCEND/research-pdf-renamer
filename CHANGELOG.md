@@ -2,6 +2,17 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.13] - 2026-12-08
+
+### Fixed
+
+- **NebulaUND "Fetch Models" no longer reports a valid key as rejected.** The gateway answers HTTP 403 to `GET /models` even with a valid key (measured from the production container: `/models` 403 while a chat completion with the same key returned 200). The NebulaUND connection test now sends a minimal chat completion (`max_completion_tokens: 16`, no temperature — the same request shape as extraction) against the typed model, so one click checks the key, the URL and the model name. 401/403 → key problem; 400/404 → model or URL path problem.
+
+### Changed
+
+- **Each provider remembers its own model.** Saving LLM settings now also stores the model under `llm_model:<provider>`, and switching providers in the admin panel pre-selects that provider's last-saved model instead of clearing it. The active `llm_model` setting behaves exactly as before. Installs saved before this change fall back to the active model for the active provider. Per-provider server URLs were already stored separately and are unchanged.
+- The remembered-model option is now built with `textContent` instead of an `innerHTML` template, so a model name can never be interpreted as markup.
+
 ## [0.4.12] - 2026-12-08
 
 ### Added
