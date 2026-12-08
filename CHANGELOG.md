@@ -6,7 +6,7 @@ All notable changes to Research PDF File Renamer are documented here.
 
 ### Fixed
 
-- **NebulaUND "Fetch Models" no longer reports a valid key as rejected.** The gateway answers HTTP 403 to `GET /models` even with a valid key (measured from the production container: `/models` 403 while a chat completion with the same key returned 200). The NebulaUND connection test now sends a minimal chat completion (`max_completion_tokens: 16`, no temperature — the same request shape as extraction) against the typed model, so one click checks the key, the URL and the model name. 401/403 → key problem; 400/404 → model or URL path problem.
+- **NebulaUND "Fetch Models" no longer reports a valid key as rejected.** The gateway answers HTTP 403 to `GET /models` even with a valid key (measured from the production container: `/models` 403 while a chat completion with the same key returned 200). The NebulaUND connection test now sends a minimal chat completion (`max_completion_tokens: 16`, no temperature — the same request shape as extraction) against the typed model, so one click checks the key, the URL and the model name. 401 → key problem; 403 → model / deployment name refused (measured: a valid key with an unknown deployment gets 403); 400/404 → model or URL path problem.
 
 ### Changed
 

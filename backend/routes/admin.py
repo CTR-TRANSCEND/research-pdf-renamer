@@ -1376,9 +1376,14 @@ def _test_nebula_und_connection(server_url, model):
                 "server_type": "openai-compatible",
             }
         )
-    if status in (401, 403):
+    # Measured 2026-12-08: a wrong key gets 401; a valid key with an unknown
+    # deployment name gets 403 (APIM refuses the route), not 404.
+    if status == 401:
+        error = "NebulaUND rejected the key (HTTP 401). Check NEBULA_UND_API_KEY on the server."
+    elif status == 403:
         error = (
-            f"NebulaUND rejected the key (HTTP {status}). Check NEBULA_UND_API_KEY on the server."
+            f"NebulaUND refused model '{model}' (HTTP 403). Check the model / deployment "
+            "name (e.g. gpt-5.6-luna); the key itself was accepted."
         )
     elif status in (400, 404):
         error = (
