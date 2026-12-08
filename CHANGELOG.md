@@ -2,6 +2,14 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.12] - 2026-12-08
+
+### Added
+
+- **NebulaUND provider (`nebula-und`).** The UND campus AI gateway (Azure APIM, also used by NDResHub) is now selectable in the admin panel. The existing OpenAI-compatible provider could not use it: the gateway reads the key from the `api-key` header (Bearer-only is rejected), accepts only `max_completion_tokens` (≤ 4096 worked; 32768 failed), and rejects any non-default `temperature`. The new provider sends both `api-key` and `Bearer` headers, uses `max_completion_tokens: 4096`, and never sends `temperature`. The OpenAI-compatible and LM Studio request paths are unchanged.
+- The key is read only from the `NEBULA_UND_API_KEY` environment variable — never entered, stored, or logged by the app; the admin panel shows only its last 4 characters. The gateway URL and model/deployment name are set in the admin panel (stored separately from the Ollama/LM Studio URLs).
+- The LLM server URL validator now also accepts Azure-style base paths ending in `/openai` or `/openai/v1`.
+
 ## [0.4.11] - 2026-09-21
 
 ### Changed

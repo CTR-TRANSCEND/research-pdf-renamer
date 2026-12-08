@@ -1040,6 +1040,18 @@ def manage_llm_settings():
                 else "*" * 10
             )
 
+        # NebulaUND key: environment only. Show just the last 4 characters so
+        # keys can be told apart during rotation; never the leading characters.
+        nebula_env_key = (os.environ.get("NEBULA_UND_API_KEY") or "").strip()
+        nebula_key_status = {
+            "is_set": bool(nebula_env_key),
+            "masked": ("*" * 10 + nebula_env_key[-4:])
+            if len(nebula_env_key) > 8
+            else ("*" * 10 if nebula_env_key else None),
+            "source": "environment" if nebula_env_key else "none",
+            "env_var": "NEBULA_UND_API_KEY" if nebula_env_key else None,
+        }
+
         # Get Ollama URL and models
         ollama_url = llm_settings.get("ollama_url", "http://localhost:11434")
 
@@ -1080,6 +1092,7 @@ def manage_llm_settings():
                         "source": openai_compat_key_source,
                         "env_var": openai_compat_env_var,
                     },
+                    "nebula-und": nebula_key_status,
                 },
                 "available_providers": {
                     "openai": {
@@ -1114,6 +1127,13 @@ def manage_llm_settings():
                             "lm_studio_context_window", 4096
                         ),
                     },
+                    "nebula-und": {
+                        "name": "NebulaUND",
+                        "models": [],
+                        "description": "UND campus AI gateway (key from NEBULA_UND_API_KEY on the server)",
+                        "requires_api_key": False,
+                        "url": SystemSettings.get_provider_url("nebula-und"),
+                    },
                 },
             }
         )
@@ -1127,7 +1147,7 @@ def manage_llm_settings():
         context_window = data.get("context_window")
 
         # Validate provider
-        valid_providers = ["openai", "ollama", "openai-compatible", "lm-studio"]
+        valid_providers = ["openai", "ollama", "openai-compatible", "lm-studio", "nebula-und"]
         if provider not in valid_providers:
             return jsonify(
                 {"error": f"Invalid provider. Must be one of: {valid_providers}"}
@@ -1185,12 +1205,17 @@ def manage_llm_settings():
                         "OpenAI API key loaded from database. This is deprecated. Please set OPENAI_API_KEY environment variable."
                     )
 
+        url_providers = ["ollama", "openai-compatible", "lm-studio", "nebula-und"]
+
+        if provider == "nebula-und" and not (model or "").strip():
+            return jsonify({"error": "Enter the NebulaUND model / deployment name"}), 400
+
         # Normalize OpenAI-compatible URLs so /v1 is optional
-        if provider in ["openai-compatible", "lm-studio"] and ollama_url:
+        if provider in ["openai-compatible", "lm-studio", "nebula-und"] and ollama_url:
             ollama_url = _normalize_openai_compatible_url(ollama_url)
 
         # Validate URL for Ollama and OpenAI-Compatible providers
-        if provider in ["ollama", "openai-compatible", "lm-studio"] and ollama_url:
+        if provider in url_providers and ollama_url:
             if not (
                 ollama_url.startswith("http://") or ollama_url.startswith("https://")
             ):
@@ -1213,7 +1238,7 @@ def manage_llm_settings():
         SystemSettings.set_llm_model(model, user_id=user_id)
 
         # Save provider-specific URL for each provider
-        if provider in ["ollama", "openai-compatible", "lm-studio"] and ollama_url:
+        if provider in url_providers and ollama_url:
             SystemSettings.set_provider_url(provider, ollama_url, user_id=user_id)
 
         # Save context window for LM Studio
@@ -1232,7 +1257,10 @@ def manage_llm_settings():
 
         current_app.config["LLM_PROVIDER"] = provider
         current_app.config["LLM_MODEL"] = model
-        if provider in ["ollama", "openai-compatible", "lm-studio"] and ollama_url:
+        if provider == "nebula-und" and ollama_url:
+            # Kept separate so switching to NebulaUND never repoints Ollama/LM Studio
+            current_app.config["NEBULA_UND_API_URL"] = ollama_url
+        elif provider in ["ollama", "openai-compatible", "lm-studio"] and ollama_url:
             current_app.config["OLLAMA_URL"] = ollama_url
             if provider in ["openai-compatible", "lm-studio"]:
                 current_app.config["OPENAI_COMPATIBLE_API_URL"] = ollama_url
@@ -1251,11 +1279,78 @@ def manage_llm_settings():
                     or SystemSettings.get_setting(
                         "ollama_url", "http://localhost:11434"
                     )
-                    if provider in ["ollama", "openai-compatible", "lm-studio"]
+                    if provider in url_providers
                     else None,
                 },
             }
         )
+
+
+def _test_nebula_und_connection(server_url):
+    """Probe the NebulaUND gateway with the server-side key.
+
+    The key comes only from NEBULA_UND_API_KEY and is never accepted from the
+    browser, logged, or returned. The gateway (Azure APIM) reads the key from
+    the "api-key" header, so both that and Bearer are sent.
+    """
+    import os
+    import requests
+
+    api_key = (os.environ.get("NEBULA_UND_API_KEY") or "").strip()
+    if not api_key:
+        return jsonify(
+            {
+                "success": False,
+                "error": "NEBULA_UND_API_KEY is not set on the server. Add it to the "
+                "server .env and recreate the container.",
+            }
+        ), 400
+
+    base_url = _normalize_openai_compatible_url(server_url)
+    headers = {"Authorization": f"Bearer {api_key}", "api-key": api_key}
+    try:
+        response = requests.get(f"{base_url}/v1/models", headers=headers, timeout=10)
+    except requests.exceptions.Timeout:
+        return jsonify({"success": False, "error": "NebulaUND gateway timed out."}), 400
+    except requests.exceptions.ConnectionError:
+        return jsonify(
+            {"success": False, "error": "Could not reach the NebulaUND gateway. Verify the URL."}
+        ), 400
+
+    if response.status_code in (401, 403):
+        return jsonify(
+            {
+                "success": False,
+                "error": f"NebulaUND rejected the key (HTTP {response.status_code}). "
+                "Check NEBULA_UND_API_KEY on the server.",
+            }
+        ), 400
+
+    models = []
+    if response.status_code == 200:
+        try:
+            models = [m.get("id", "") for m in response.json().get("data", []) if m.get("id")]
+        except (ValueError, AttributeError):
+            models = []
+        return jsonify(
+            {
+                "success": True,
+                "message": f"Connected to NebulaUND ({len(models)} models listed)",
+                "models": models,
+                "loaded_models": models,
+                "model_count": len(models),
+                "loaded_count": len(models),
+                "server_type": "openai-compatible",
+            }
+        )
+
+    return jsonify(
+        {
+            "success": False,
+            "error": f"NebulaUND answered HTTP {response.status_code} for the model list. "
+            "The gateway may not offer a list: type the model / deployment name and save.",
+        }
+    ), 400
 
 
 @admin.route("/test-ollama-connection", methods=["POST"])
@@ -1283,6 +1378,9 @@ def test_ollama_connection():
                 "error": f"Invalid URL: {error_msg}",
             }
         ), 400
+
+    if provider == "nebula-und":
+        return _test_nebula_und_connection(ollama_url)
 
     # If API key is not provided in request, try to read from environment variables
     if not api_key:

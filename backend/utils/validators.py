@@ -120,8 +120,17 @@ def validate_llm_server_url(url: str) -> Tuple[bool, str]:
         "/models",
         "/models/status",
     )
-    if path_clean not in allowed_paths:
-        return False, f"URL path must be one of: {', '.join(allowed_paths)}"
+    # Azure APIM / Azure OpenAI gateways (e.g. NebulaUND) serve the
+    # OpenAI-compatible API under a ".../openai/v1" base path. The stored URL
+    # has "/v1" stripped, so both ".../openai" and ".../openai/v1" must pass.
+    is_azure_openai_path = re.fullmatch(
+        r"(/[A-Za-z0-9._-]+)*/openai(/v1)?", path_clean
+    ) is not None
+    if path_clean not in allowed_paths and not is_azure_openai_path:
+        return False, (
+            f"URL path must be one of: {', '.join(allowed_paths)}, "
+            "or end in /openai or /openai/v1"
+        )
 
     # Hostname validation - reject obviously malformed hosts
     hostname = parsed.hostname

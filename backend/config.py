@@ -116,6 +116,9 @@ class Config:
     OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
     # OpenAI-compatible API URL (LM Studio, vLLM, etc. via local or private network)
     OPENAI_COMPATIBLE_API_URL = os.environ.get("OPENAI_COMPATIBLE_API_URL", "")
+    # NebulaUND (UND campus AI gateway, Azure APIM). The key is read only from
+    # the NEBULA_UND_API_KEY environment variable, never from config or the DB.
+    NEBULA_UND_API_URL = os.environ.get("NEBULA_UND_API_URL", "")
     API_KEY_FILE = os.environ.get("API_KEY_FILE", "APISetting.txt")
 
     # Database

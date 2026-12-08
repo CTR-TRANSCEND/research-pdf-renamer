@@ -183,6 +183,8 @@ DATABASE_URL=mysql+pymysql://pdfrenamer:password@localhost:3306/pdfrenamer
 
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `NEBULA_UND_API_KEY` | Key for the NebulaUND gateway (`nebula-und` provider). Env-only: never entered in the admin UI; the admin panel shows only its last 4 characters. Sent as both `api-key` and `Bearer` headers. | unset |
+| `NEBULA_UND_API_URL` | Fallback NebulaUND base URL (ending in `/openai/v1`) if none is saved in the admin panel | unset |
 | `FLASK_ENV` | Flask environment | `production` |
 | `APPLICATION_ROOT` | URL path prefix | `/pdf-renamer` |
 | `MAX_CONTENT_LENGTH` | Max upload size, whole request (bytes) | `5242880000` (5000MB) |

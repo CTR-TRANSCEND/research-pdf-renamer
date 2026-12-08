@@ -11,6 +11,10 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 # Configure logging
 logger = logging.getLogger(__name__)
 
+# NebulaUND gateway output cap. 32768 drew HTTP 400 there; 4096 works and
+# leaves ample room for the small metadata JSON plus reasoning tokens.
+NEBULA_UND_MAX_COMPLETION_TOKENS = 4096
+
 
 # PERF-004: Module-level shared HTTP client with connection pooling
 # Created once at module import and reused for all LLM service requests
@@ -233,6 +237,7 @@ class LLMService:
             "LM-STUDIO": [
                 "OPENAI_COMPATIBLE_API_KEY"
             ],  # LM Studio uses OpenAI-compatible API key
+            "NEBULA-UND": ["NEBULA_UND_API_KEY"],  # NebulaUND gateway (required)
         }
 
         if provider_upper in env_var_names:
@@ -245,6 +250,13 @@ class LLMService:
         # For Ollama and OpenAI-Compatible, API key is optional - return None if not found
         if self.provider in ["ollama", "openai-compatible", "lm-studio"]:
             logger.info(f"No {self.provider} API key found (optional)")
+            return None
+
+        # NebulaUND needs a key, but a missing one must not crash service
+        # construction (admin pages build the service too); the gateway then
+        # answers 401 and the extraction reports an API error.
+        if self.provider == "nebula-und":
+            logger.warning("NEBULA_UND_API_KEY is not set; NebulaUND requests will be rejected")
             return None
 
         raise ValueError(
@@ -322,6 +334,8 @@ class LLMService:
         # Fallback to config or environment based on provider type
         if self.provider in ["openai-compatible", "lm-studio"]:
             provider_url = self.config.get("OPENAI_COMPATIBLE_API_URL") or self.config.get("OLLAMA_URL", "http://localhost:11434")
+        elif self.provider == "nebula-und":
+            provider_url = self.config.get("NEBULA_UND_API_URL") or ""
         else:
             provider_url = self.config.get("OLLAMA_URL", "http://localhost:11434")
         logger.info(f"Using {self.provider} URL from config: {provider_url}")
@@ -361,6 +375,9 @@ class LLMService:
             elif self.provider == "openai-compatible":
                 result, error = self._extract_with_ollama(text, user_preferences, temperature=temperature)
             elif self.provider == "lm-studio":
+                result, error = self._extract_with_ollama(text, user_preferences, temperature=temperature)
+            elif self.provider == "nebula-und":
+                # Temperature is ignored for this provider (see _extract_openai_compatible).
                 result, error = self._extract_with_ollama(text, user_preferences, temperature=temperature)
             else:
                 logger.error(f"Unsupported LLM provider: {self.provider}")
@@ -509,7 +526,7 @@ class LLMService:
         # Determine server type based on provider
         # - If provider is 'openai-compatible' or 'lm-studio', always use OpenAI-compatible endpoint
         # - If provider is 'ollama', check database for detected server type, default to native
-        if self.provider in ["openai-compatible", "lm-studio"]:
+        if self.provider in ["openai-compatible", "lm-studio", "nebula-und"]:
             server_type = "openai-compatible"
             logger.info(
                 f"Provider is {self.provider}, using OpenAI-compatible endpoint"
@@ -533,6 +550,11 @@ class LLMService:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
+            if self.provider == "nebula-und":
+                # The NebulaUND gateway (Azure APIM) reads the subscription key
+                # from the "api-key" header and rejects Bearer-only requests
+                # (measured by NDResHub, 2026-11-27). Send both, one key.
+                headers["api-key"] = self.api_key
 
         try:
             if server_type == "openai-compatible":
@@ -579,18 +601,26 @@ class LLMService:
 
         def _do_request(temperature=0.0):
             # Always use chat/completions — handles reasoning tokens correctly for all models
+            payload = {
+                "model": self.model,
+                "messages": [
+                    {"role": "system", "content": "You are a research paper metadata extractor. Respond with ONLY valid JSON, no explanation."},
+                    {"role": "user", "content": prompt},
+                ],
+            }
+            if self.provider == "nebula-und":
+                # NebulaUND's gpt-5.x family (measured by NDResHub, 2026-11-28):
+                # only max_completion_tokens is accepted, 32768 drew HTTP 400
+                # (4096 works), and any non-default temperature is rejected —
+                # so temperature is omitted entirely.
+                payload["max_completion_tokens"] = NEBULA_UND_MAX_COMPLETION_TOKENS
+            else:
+                payload["temperature"] = temperature
+                payload["max_tokens"] = max_tokens
             return http_client.post(
                 f"{base_url}/v1/chat/completions",
                 headers=headers,
-                json={
-                    "model": self.model,
-                    "messages": [
-                        {"role": "system", "content": "You are a research paper metadata extractor. Respond with ONLY valid JSON, no explanation."},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": temperature,
-                    "max_tokens": max_tokens,
-                },
+                json=payload,
                 timeout=self.request_timeout,
             )
 

@@ -333,6 +333,9 @@
                     <select id="llm-model" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-indigo-500" disabled>
                         <option value="">Select Provider First</option>
                     </select>
+                    <!-- NebulaUND: the gateway may not list models, so the deployment name is typed -->
+                    <input type="text" id="nebula-model-input" placeholder="Model / deployment name (e.g. as used by NDResHub)"
+                           class="hidden w-full mt-2 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-indigo-500">
                     <p id="model-help-text" class="text-sm text-gray-500 mt-1">Select a provider to see available models</p>
                 </div>
 
@@ -1034,10 +1037,26 @@
                     const contextWindowContainer = document.getElementById('context-window-container');
                     const serverApiKeyContainer = document.getElementById('server-api-key-container');
 
+                    // NebulaUND: key is server-env only (no browser key field) and the
+                    // model name is typed, because the gateway may not list models.
+                    const nebulaModelInput = document.getElementById('nebula-model-input');
+                    const isNebula = selectedProvider === 'nebula-und';
+                    nebulaModelInput.classList.toggle('hidden', !isNebula);
+                    modelSelect.classList.toggle('hidden', isNebula);
+                    if (isNebula) {
+                        const apiKeyLabel = document.getElementById('api-key-config-label');
+                        if (apiKeyLabel) {
+                            apiKeyLabel.innerHTML = 'API Key <span class="text-red-500">*</span> <span class="text-gray-500">(set NEBULA_UND_API_KEY in the server .env)</span>';
+                        }
+                        nebulaModelInput.value = (settings.current_provider === 'nebula-und' && settings.current_model) || '';
+                    }
+
                     // Handle context window and API key visibility for LM Studio
-                    if (selectedProvider === 'lm-studio') {
-                        // Show context window for LM Studio
-                        if (contextWindowContainer) {
+                    if (selectedProvider === 'lm-studio' || isNebula) {
+                        // Show context window for LM Studio only
+                        if (contextWindowContainer && isNebula) {
+                            contextWindowContainer.classList.add('hidden');
+                        } else if (contextWindowContainer) {
                             contextWindowContainer.classList.remove('hidden');
                             // Load current context window value
                             const contextWindowInput = document.getElementById('context-window');
@@ -1072,6 +1091,11 @@
                         if (serverUrlLabel) serverUrlLabel.textContent = 'LM Studio Server URL';
                         if (serverUrlHelp) serverUrlHelp.textContent = 'Enter your LM Studio server URL and click to fetch available models';
                         if (ollamaUrlInput) ollamaUrlInput.placeholder = 'http://localhost:1234/v1';
+                    } else if (isNebula) {
+                        if (serverUrlLabel) serverUrlLabel.textContent = 'NebulaUND Gateway URL';
+                        if (serverUrlHelp) serverUrlHelp.textContent = 'Base URL ending in /openai/v1. "Fetch Models" tests the key; type the model name below.';
+                        if (ollamaUrlInput) ollamaUrlInput.placeholder = 'https://<gateway-host>/.../openai/v1';
+                        modelHelpText.textContent = 'Type the NebulaUND model / deployment name';
                     }
 
                     // Set server URL from provider-specific settings
@@ -1254,6 +1278,13 @@
                             modelHelpText.textContent = `Select your LM Studio model (${loadedModels.length} loaded, ${allModels.length} total)`;
                         }
                     }
+                } else if (selectedProvider === 'nebula-und') {
+                    // NebulaUND: the key was accepted; the model name stays a typed field
+                    const nebulaInput = document.getElementById('nebula-model-input');
+                    if (!nebulaInput.value && allModels.length === 1) nebulaInput.value = allModels[0];
+                    modelHelpText.textContent = allModels.length
+                        ? `Key accepted. ${allModels.length} model(s) listed above — type one below.`
+                        : 'Key accepted. Type the model / deployment name below.';
                 } else if (selectedProvider === 'openai-compatible') {
                     // OpenAI-compatible: all returned models are usable (JIT loading assumed)
                     modelSelect.disabled = allModels.length === 0;
@@ -1417,6 +1448,7 @@
                 'ollama': 'Ollama',
                 'openai-compatible': 'OpenAI-Compatible',
                 'lm-studio': 'LM Studio',
+                'nebula-und': 'NebulaUND',
                 'unknown': 'Unknown'
             };
 
@@ -1633,9 +1665,12 @@
 
         try {
             // JWT cookie is sent automatically
+            const selectedProviderForSave = document.getElementById('llm-provider').value;
     const data = {
-                provider: document.getElementById('llm-provider').value,
-                model: document.getElementById('llm-model').value,
+                provider: selectedProviderForSave,
+                model: selectedProviderForSave === 'nebula-und'
+                    ? document.getElementById('nebula-model-input').value.trim()
+                    : document.getElementById('llm-model').value,
                 ollama_url: document.getElementById('ollama-url').value
             };
 

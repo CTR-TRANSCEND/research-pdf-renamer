@@ -220,6 +220,8 @@ class SystemSettings(db.Model):
             "ollama": ("ollama_url", "http://localhost:11434"),
             "openai-compatible": ("openai_compatible_url", "http://localhost:8000"),
             "lm-studio": ("lm_studio_url", "http://localhost:1234"),
+            # No default: an unset NebulaUND URL must stay empty, not point at localhost
+            "nebula-und": ("nebula_und_url", ""),
         }
         setting_key, default_url = url_map.get(
             provider, ("ollama_url", "http://localhost:11434")
@@ -233,6 +235,7 @@ class SystemSettings(db.Model):
             "ollama": "ollama_url",
             "openai-compatible": "openai_compatible_url",
             "lm-studio": "lm_studio_url",
+            "nebula-und": "nebula_und_url",
         }
         setting_key = url_map.get(provider, "ollama_url")
         cls.set_setting(setting_key, url, user_id=user_id)
