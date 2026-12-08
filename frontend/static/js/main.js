@@ -1410,10 +1410,10 @@ function updateAuthUI(user) {
         userMenu.classList.add('hidden');
 
         authSection.innerHTML = `
-            <button onclick="showLoginModal()" class="text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">
+            <button onclick="showLoginModal()" class="text-gray-700 hover:text-indigo-600 px-2 sm:px-3 py-2 rounded-md text-sm font-medium">
                 Login
             </button>
-            <button onclick="showRegisterModal()" class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">
+            <button onclick="showRegisterModal()" class="bg-indigo-600 text-white px-3 sm:px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">
                 Register
             </button>
         `;

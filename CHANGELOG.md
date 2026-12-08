@@ -2,6 +2,26 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.17] - 2026-12-08
+
+### Fixed
+
+- **Mobile layout overflow.** At 375 px the upload, "How It Works" and "Features" cards ran off the right edge: the grid had no mobile column definition and the unbreakable example filename widened the column. The grid is now `grid-cols-1 md:grid-cols-2` and the filename wraps (`break-all`). The mobile nav keeps the brand and Login/Register on one line ("PDF Renamer" below `sm`, Home link hidden there).
+- **Invisible keyboard focus.** 25 form controls had `focus:outline-none` with no ring width, so focus showed nothing; they now get `focus:ring-2` (indigo where no ring colour was set).
+- **Contrast below 4.5:1.** Footer small text `text-gray-500` on `bg-gray-100` (4.4:1) → `text-gray-600`; the admin active tab moved from indigo-500 (4.47:1) to indigo-600.
+- **Unsupported class.** `min-w-[200px]` on the user menu does nothing in Tailwind 2 static CSS; replaced with an inline `min-width`.
+- **Outdated feature copy.** "support for OpenAI and local LLMs" → "using the UND campus AI gateway or a local LLM".
+
+### Changed
+
+- **Self-hosted, purged Tailwind.** The full Tailwind 2.2.19 CDN stylesheet (2.9 MB raw, 294 KB gzip, render-blocking) is replaced by `frontend/static/css/tailwind.min.css` built from the templates and JS (22.6 KB raw, 4.8 KB gzip). Build config: `frontend/tailwind.config.js` (rebuild command in its header). Every Tailwind class the code uses was checked present in the build.
+- **Pinned, integrity-checked CDN assets.** axios was loaded unversioned (always latest); it is now pinned to 1.22.0 with SRI. Font Awesome 6.0.0 now carries cdnjs's published SRI hash (verified against the downloaded file).
+
+### Added
+
+- `prefers-reduced-motion` support: transitions off, spinner slowed rather than removed.
+- `aria-label` on the five icon-only footer links.
+
 ## [0.4.16] - 2026-12-08
 
 ### Added

@@ -3,7 +3,7 @@
 {% block title %}Research PDF File Renamer - AI-Powered PDF Renaming{% endblock %}
 
 {% block content %}
-<div class="grid md:grid-cols-2 gap-8">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
     <!-- Left Column - Upload -->
     <div>
         <div class="bg-white rounded-lg shadow-lg p-6">
@@ -83,7 +83,7 @@
                 </li>
                 <li class="flex">
                     <span class="bg-indigo-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0">3</span>
-                    <span>Files are automatically renamed to <code class="bg-gray-100 px-1">LastName-FirstName_Year_Journal_Keywords.pdf</code></span>
+                    <span>Files are automatically renamed to <code class="bg-gray-100 px-1 break-all">LastName-FirstName_Year_Journal_Keywords.pdf</code></span>
                 </li>
                 <li class="flex">
                     <span class="bg-indigo-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3 flex-shrink-0">4</span>
@@ -109,7 +109,7 @@
                     <i class="fas fa-robot text-blue-600 mt-1 mr-3"></i>
                     <div>
                         <h3 class="font-semibold">AI-Powered</h3>
-                        <p class="text-sm text-gray-600">Smart metadata extraction with support for OpenAI and local LLMs</p>
+                        <p class="text-sm text-gray-600">Smart metadata extraction using the UND campus AI gateway or a local LLM</p>
                     </div>
                 </div>
                 <div class="flex items-start">
@@ -207,7 +207,7 @@
                         Email
                     </label>
                     <input type="email" id="login-email" required autocomplete="email"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="your@email.com">
                 </div>
                 <div class="mb-4">
@@ -215,7 +215,7 @@
                         Password
                     </label>
                     <input type="password" id="login-password" required autocomplete="current-password"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="••••••••">
                 </div>
                 <div class="mb-6">
@@ -259,7 +259,7 @@
                         Full Name
                     </label>
                     <input type="text" id="register-name" required
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="John Doe">
                 </div>
                 <div class="mb-4">
@@ -267,7 +267,7 @@
                         Email
                     </label>
                     <input type="email" id="register-email" required autocomplete="email"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="your@email.com">
                 </div>
                 <div class="mb-4">
@@ -275,7 +275,7 @@
                         Password
                     </label>
                     <input type="password" id="register-password" required autocomplete="new-password"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="••••••••">
                     <p class="text-xs text-gray-500 mt-1">Minimum 8 characters, include uppercase, lowercase, number and special character</p>
                 </div>
@@ -284,7 +284,7 @@
                         Confirm Password
                     </label>
                     <input type="password" id="register-confirm-password" required autocomplete="new-password"
-                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                            placeholder="••••••••">
                 </div>
                 <div class="mb-6">
@@ -313,7 +313,7 @@
 </div>
 
 <!-- User Profile Menu (hidden by default) -->
-<div id="user-menu" class="hidden absolute bg-white rounded-lg shadow-lg p-4 z-30 min-w-[200px]">
+<div id="user-menu" class="hidden absolute bg-white rounded-lg shadow-lg p-4 z-30" style="min-width: 200px;">
     <div class="flex items-center mb-3">
         <div class="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
             <span id="user-initials">U</span>
@@ -386,7 +386,7 @@
                     </label>
                     <div class="relative">
                         <input type="password" id="current-password" required autocomplete="current-password"
-                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                                placeholder="••••••••">
                         <button type="button" onclick="togglePasswordVisibility('current-password', this)"
                                 class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700">
@@ -400,7 +400,7 @@
                     </label>
                     <div class="relative">
                         <input type="password" id="new-password" required autocomplete="new-password"
-                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                                placeholder="••••••••">
                         <button type="button" onclick="togglePasswordVisibility('new-password', this)"
                                 class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700">
@@ -414,7 +414,7 @@
                     </label>
                     <div class="relative">
                         <input type="password" id="confirm-new-password" required autocomplete="new-password"
-                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"
+                               class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:border-indigo-500 focus:ring-indigo-500"
                                placeholder="••••••••">
                         <button type="button" onclick="togglePasswordVisibility('confirm-new-password', this)"
                                 class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700">
