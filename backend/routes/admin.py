@@ -1294,6 +1294,48 @@ def manage_llm_settings():
         )
 
 
+_LLM_TEST_SAMPLE = (
+    "Deep learning enables robust single-cell clustering\n"
+    "Jane A. Smith, Robert Lee, Min Park\n"
+    "Nature Methods 2023; 20(4):512-520. doi:10.1038/s41592-023-01234-5\n"
+    "Abstract: We present a deep learning framework for clustering single-cell "
+    "RNA-seq data that is robust to batch effects and dropout."
+)
+
+
+@admin.route("/llm-test", methods=["POST"])
+@admin_required
+def test_saved_llm_settings():
+    """Run one extraction on a built-in sample with the SAVED settings.
+
+    Uses the same LLMService path as uploads, so a pass means renaming works.
+    Errors report only the error category, never request details or keys.
+    """
+    from flask import current_app
+    from backend.services.llm_service import LLMService
+
+    started = time.monotonic()
+    try:
+        service = LLMService(current_app.config)
+        metadata, error = service.extract_paper_metadata(_LLM_TEST_SAMPLE)
+    except Exception as e:
+        logger.warning(f"LLM test failed: {type(e).__name__}")
+        return jsonify({"success": False, "error": f"LLM test failed ({type(e).__name__}). See server logs."}), 400
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+
+    result = {
+        "provider": service.provider,
+        "model": service.model,
+        "elapsed_ms": elapsed_ms,
+    }
+    if error or not metadata:
+        reason = error.value if error else "no metadata returned"
+        return jsonify({"success": False, "error": f"Extraction failed: {reason}", **result}), 400
+    return jsonify(
+        {"success": True, "suggested_filename": metadata.get("suggested_filename", ""), **result}
+    )
+
+
 _PROVIDER_MODEL_KEY = "llm_model:"
 # The deployment NDResHub runs against the same gateway (verified 2026-12-08).
 # Used when the admin clicks "Fetch Models" before typing a model name.

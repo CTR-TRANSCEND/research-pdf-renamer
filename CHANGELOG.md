@@ -2,6 +2,12 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.16] - 2026-12-08
+
+### Added
+
+- **"Test Saved Settings" button in the admin LLM panel.** New `POST /api/admin/llm-test` (admin only) runs one extraction on a built-in sample text with the saved provider, model and URL — the same `LLMService` path uploads use — and reports provider, model, elapsed time and the suggested filename, or the error category on failure. Works for every provider. Verified on the server with NebulaUND: `gpt-5.6-luna` → 200 in 2.4 s; an unknown deployment → 400 `api_error`.
+
 ## [0.4.15] - 2026-12-08
 
 ### Changed
