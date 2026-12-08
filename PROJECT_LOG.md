@@ -7,6 +7,7 @@ live in logs/. Newest first.
 - logs/PROJECT_LOG_2026-H1.md — 5 sessions (2026-04-08 … 2026-04-27)
 
 ## Session Index (active, newest first)
+- 2026-12-08 — v0.4.12: NebulaUND (UND AI gateway) provider added after reviewing NDResHub's integration; committed + pushed `16460d6`; deploy script written, reviewed, rehearsed; deploy + key setup pending with owner
 - 2026-09-21 21:56 CDT — v0.4.11: per-file upload cap raised to 100MB for approved registered users only (50MB stays for anonymous/unapproved); deployed + independently verified in-container; deploy workflow switched to one full sudo-run script per user's stated preference (cross-session-messaged AURORA for comparison); MoAI template-refresh gitignore regression recurred a 2nd time and was resolved (scaffolding deleted)
 - 2026-08-19 — v0.4.9 + v0.4.10: named tool/software (e.g. MFS-MUnet) added to the front of the filename keywords; v0.4.9 shipped a keyword-budget regression (tool name alone, no keywords) caught by the user and fixed in v0.4.10; deployed + live-verified; stale sudo/docker-group handoff instructions corrected
 - 2026-06-29 09:02 CDT — Extraction reliability cont. (v0.4.7 schema tolerance, v0.4.8 deterministic author fallback); diagnosed via live logs, user-confirmed
@@ -16,6 +17,16 @@ live in logs/. Newest first.
 - 2026-04-29 CDT — Full harness code review & fix (index mismatch, health 429, LLM extra fields)
 
 ---
+
+## Session 2026-12-08 (v0.4.12 — NebulaUND provider)
+
+- **Coding CLI used:** Claude Code CLI (Claude Opus 5.5)
+- **Request:** review how NDResHub's compose page uses the NebulaUND (Microsoft Foundry / Azure APIM) endpoint; adopt it here if possible, else add a provider. Owner instruction: never disclose the key (later: last 4 chars OK for rotation).
+- **Finding:** existing `openai-compatible` provider is incompatible on 3 of 4 axes — auth (`api-key` header required; Bearer-only rejected), `max_completion_tokens` (≤4096) instead of `max_tokens`, and no `temperature` (model accepts only default). Path shape (`…/openai/v1` + `/chat/completions`) already matched.
+- **Change (`16460d6`):** new `nebula-und` provider in `llm_service.py`, `admin.py` (key status last-4 only, own connection test using env key only, never from browser), `settings.py` (own `nebula_und_url` key — fixes a latent fallback that would have overwritten `ollama_url`), `validators.py` (accept `…/openai[/v1]`), `admin.html` (typed model field, no key input), `config.py`, docs, version 0.4.12.
+- **Verification:** py_compile all; inline admin JS `node --check` 0; validator 9/9; real `LLMService` with fake HTTP client (scratch venv: httpx+pydantic, openai stubbed) — NebulaUND sends both headers, `max_completion_tokens: 4096`, no temperature/max_tokens; LM Studio and openai-compatible unchanged; dummy-key leak scan 0 lines. Commit hook passed without bypass (heavy gate now opt-in).
+- **Deploy:** `/home/juhur/tmp/pdf_deploy_v0.4.12.sh` (sha256 `b0587351…`) — independent reviewer: no secret-leak path; 3 false-success paths fixed (health-wait fail, `curl -f` local+public, version assert) plus build timeout, `GIT_TERMINAL_PROMPT=0`, compose `.env` parse guard with suppressed detail, log chown. Non-sudo lines rehearsed on host. **Not run yet** — owner adds key to server `.env`, runs script, then selects NebulaUND in admin panel.
+- **Not verified:** gateway reachability from hurlab server; actual NebulaUND extraction quality on real PDFs; the sudo/build/recreate steps.
 
 ## Session 2026-09-21 21:56 CDT (v0.4.11 — 100MB per-file cap for approved registered users)
 
