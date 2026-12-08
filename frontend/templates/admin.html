@@ -1043,6 +1043,9 @@
                     const isNebula = selectedProvider === 'nebula-und';
                     nebulaModelInput.classList.toggle('hidden', !isNebula);
                     modelSelect.classList.toggle('hidden', isNebula);
+                    // The NebulaUND gateway refuses model listing (403), so there is
+                    // nothing to fetch: hide the button, as NDResHub has none.
+                    fetchModelsBtn.classList.toggle('hidden', isNebula);
                     if (isNebula) {
                         const apiKeyLabel = document.getElementById('api-key-config-label');
                         if (apiKeyLabel) {
@@ -1095,7 +1098,7 @@
                         if (ollamaUrlInput) ollamaUrlInput.placeholder = 'http://localhost:1234/v1';
                     } else if (isNebula) {
                         if (serverUrlLabel) serverUrlLabel.textContent = 'NebulaUND Gateway URL';
-                        if (serverUrlHelp) serverUrlHelp.textContent = 'Base URL ending in /openai/v1. Type the model name below first; "Fetch Models" then tests the key, URL and model together.';
+                        if (serverUrlHelp) serverUrlHelp.textContent = 'Base URL ending in /openai/v1. The gateway does not list models: enter the model name below and click Save.';
                         if (ollamaUrlInput) ollamaUrlInput.placeholder = 'https://<gateway-host>/.../openai/v1';
                         modelHelpText.textContent = 'Type the NebulaUND model / deployment name';
                     }

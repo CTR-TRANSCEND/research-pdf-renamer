@@ -2,6 +2,12 @@
 
 All notable changes to Research PDF File Renamer are documented here.
 
+## [0.4.15] - 2026-12-08
+
+### Changed
+
+- **"Fetch Models" is hidden when NebulaUND is selected.** The gateway refuses every model-list endpoint (measured: `/openai/v1/models` and `/openai/models` 403, `/openai/deployments` and `/models` 404), so the button had nothing to fetch; as in NDResHub, the admin enters the URL and model name and clicks Save. The URL help text says so.
+
 ## [0.4.14] - 2026-12-08
 
 ### Fixed
