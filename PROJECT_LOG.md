@@ -7,6 +7,7 @@ live in logs/. Newest first.
 - logs/PROJECT_LOG_2026-H1.md — 5 sessions (2026-04-08 … 2026-04-27)
 
 ## Session Index (active, newest first)
+- 2026-12-08 17:07 CST — v0.4.17 + v0.4.18: `/impeccable audit` of the whole site (12/20) and all fixes applied (mobile overflow, focus rings, contrast, purged self-hosted Tailwind 2.9 MB→22 KB, pinned/SRI CDN assets), then the homepage names NebulaUND with a link when it is the active provider; both deployed by owner + verified from logs
 - 2026-12-08 15:55 CST — v0.4.12→v0.4.16: NebulaUND (UND AI gateway) provider adopted from NDResHub's working config, per-provider model memory, Fetch Models fixed then hidden (gateway refuses model lists), Test Saved Settings button; all deployed by owner (4 sudo-script runs) + verified server-side
 - 2026-09-21 21:56 CDT — v0.4.11: per-file upload cap raised to 100MB for approved registered users only (50MB stays for anonymous/unapproved); deployed + independently verified in-container; deploy workflow switched to one full sudo-run script per user's stated preference (cross-session-messaged AURORA for comparison); MoAI template-refresh gitignore regression recurred a 2nd time and was resolved (scaffolding deleted)
 - 2026-08-19 — v0.4.9 + v0.4.10: named tool/software (e.g. MFS-MUnet) added to the front of the filename keywords; v0.4.9 shipped a keyword-budget regression (tool name alone, no keywords) caught by the user and fixed in v0.4.10; deployed + live-verified; stale sudo/docker-group handoff instructions corrected
@@ -17,6 +18,28 @@ live in logs/. Newest first.
 - 2026-04-29 CDT — Full harness code review & fix (index mismatch, health 429, LLM extra fields)
 
 ---
+
+## Session 2026-12-08 17:07 CST (v0.4.17 UI audit fixes + v0.4.18 NebulaUND homepage link)
+
+- **Coding CLI used:** Claude Code CLI (Claude Opus 5.5; closed on Sonnet 5.5)
+- **Phase(s):** (continuation of the NebulaUND session above, after its first endsession at 15:55) adoption guide for AI-compliance-checker → `/impeccable audit` → "apply all" → homepage NebulaUND mention → `/endsession`
+- **Concrete changes:**
+  - `docs/nebula-und-adoption-guide.md` (`eaf6adc`): step-by-step guide so the AI-compliance-checker session can adopt the same gateway change.
+  - **Audit (report only, 12/20):** detector on source + live URL, a11y/responsive greps, desktop + 375 px screenshots. P1: mobile overflow, CDN assets unpinned / no SRI. P2: 2.9 MB CSS, contrast 4.4:1, cramped mobile nav. P3: stale provider copy, no reduced-motion, icon links lacking aria-label.
+  - **v0.4.17 (`48b855b`):** `grid-cols-1 md:grid-cols-2` + `break-all` filename; mobile nav one line; 25 `focus:outline-none` controls got `focus:ring-2` (found by grep, not by the detector); footer gray-600, admin tab indigo-600; **self-hosted purged Tailwind** (`frontend/static/css/tailwind.min.css`, config `frontend/tailwind.config.js`); axios pinned 1.22.0 + SRI, Font Awesome SRI (sha512 matched cdnjs); `prefers-reduced-motion`; footer `aria-label`s; `min-w-[200px]` → inline style; provider copy updated.
+  - **v0.4.18 (`3ca5c49`):** `index()` passes `LLM_PROVIDER`; with `nebula-und` the AI-Powered line links "NebulaUND" to https://campus.und.edu/campus-services/uit/cio/nebula-und.html. New `tests/integration/test_homepage_provider.py`.
+- **Files touched:** `backend/routes/main.py`, `backend/version.py`, `CHANGELOG.md`, `frontend/templates/{base,index,admin,profile}.html`, `frontend/static/js/main.js`, `frontend/static/css/tailwind.min.css` (new), `frontend/tailwind.config.js` (new), `tests/integration/test_homepage_provider.py` (new), `tmp/pdf_deploy_v0.4.17/18.sh` (gitignored; server copies in `/home/juhur/tmp/`).
+- **Decisions:** self-host purged Tailwind (not just pin the CDN) because the full build was 294 KB gzip render-blocking and `integrity=` on it would have been awkward; deploy script v0.4.18 supersedes v0.4.17 (both UI changes ship together; v0.4.17 script deleted); the NebulaUND URL came from the owner after web search found no NebulaUND page (asked via AskUserQuestion rather than guessing).
+- **Problems and resolutions:**
+  - Playwright MCP browser not installed → used the installed `chromium-1254` headless directly for screenshots.
+  - **Audit missed the worst defect:** neither detector run nor greps reported the mobile overflow; the 375 px screenshot did. Recorded in wiki (`concept/a-static-ui-audit-misses-the-overflow-that-one-narrow-screenshot-shows`).
+  - New link classes (`text-indigo-700`, `underline`, `hover:text-indigo-900`) were absent from the purged CSS → rebuilt and re-verified by token scan before commit.
+  - `test_update_llm_provider` failed (400 ≠ 200): checked against `git archive HEAD` → fails identically before the change; left alone.
+  - A background `ssh -L` tunnel cleanup command exited 144 mid-pipeline; re-ran cleanup in two safe steps, test container and tunnel confirmed gone.
+- **Verification:** throwaway server instance rendered desktop + mobile (overflow gone, nav one line); token scan of all template/JS tokens vs CDN class list → 0 real misses; pytest in the prod image: new tests RED→GREEN, admin routes 15/16 (1 pre-existing); deploy logs read over SSH: v0.4.17 `Deploy OK … 0.4.17`, v0.4.18 `Deploy OK … 0.4.18`, `tailwind.min.css 200 22704B`, `homepage NebulaUND link: present`; public `/api/health` 0.4.18 healthy.
+- **Not verified:** admin and profile pages rendered (login required — code-only); re-run of `/impeccable audit` after fixes; a real PDF through NebulaUND in a browser; behavior in browsers other than headless Chromium.
+- **Completed this session:** adoption guide, full UI audit + fixes, NebulaUND homepage mention.
+- **Noted for the owner (not changed):** `PROJECT_HANDOFF.md` §7 is tracked in git and still holds a plaintext admin login line from 2026-04-27; consider rotating that password and removing the line (the repo is on GitHub).
 
 ## Session 2026-12-08 15:55 CST (v0.4.12 → v0.4.16 — NebulaUND provider and admin LLM UX)
 
