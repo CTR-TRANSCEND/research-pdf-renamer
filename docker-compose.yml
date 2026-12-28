@@ -1,0 +1,78 @@
+# =============================================================================
+# Research PDF File Renamer - Docker Compose (Zero-Config)
+# =============================================================================
+# Just run:  git clone <repo> && cd research-pdf-renamer && docker compose up -d
+#
+# Default admin credentials (change after first login):
+#   Email:    admin@local
+#   Password: changeme123
+#
+# Web UI:  http://localhost:5000
+# =============================================================================
+
+services:
+  pdf-renamer:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - FLASK_ENV=production
+      - TALISMAN_FORCE_HTTPS=false
+      - ALLOW_PRIVATE_IPS=true
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - LLM_MODEL=${LLM_MODEL:-llama3.2:3b}
+      - OLLAMA_URL=${OLLAMA_URL:-http://ollama:11434}
+      - OPENAI_COMPATIBLE_API_URL=${OPENAI_COMPATIBLE_API_URL:-}
+      - OPENAI_COMPATIBLE_API_KEY=${OPENAI_COMPATIBLE_API_KEY:-}
+      - ADMIN_CREATE=true
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@local}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-changeme123}
+      - APPLICATION_ROOT=${APPLICATION_ROOT:-}
+    volumes:
+      - pdf-data:/app/instance
+      - pdf-uploads:/app/uploads
+      - pdf-temp:/app/temp
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  ollama-pull:
+    image: ollama/ollama
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "ollama pull ${LLM_MODEL:-llama3.2:3b}"]
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    restart: "no"
+
+  # Optional: Redis for persistent rate limiting
+  # Uncomment to enable
+  # redis:
+  #   image: redis:7-alpine
+  #   volumes:
+  #     - redis-data:/data
+  #   restart: unless-stopped
+
+volumes:
+  pdf-data:
+  pdf-uploads:
+  pdf-temp:
+  ollama-data:
+  # redis-data:

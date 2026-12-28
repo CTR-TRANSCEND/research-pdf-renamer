@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Research PDF File Renamer{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <!-- Purged Tailwind 2.2.19 build; regenerate with frontend/tailwind.config.js -->
+    <link href="{{ url_for('static', filename='css/tailwind.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"
+          integrity="sha512-9usAa10IRO0HhonpyAIVpjrylPvoDwiPUiKdWk5t3PyolY1cOd4DSE0Ga+ri4AuTroPR5aQvXU9xC6qOPnzFeg=="
+          crossorigin="anonymous" referrerpolicy="no-referrer">
+    <style>
+        .drag-active {
+            background-color: rgba(99, 102, 241, 0.1);
+            border-color: rgb(99, 102, 241);
+        }
+
+        .file-drop-zone {
+            transition: all 0.3s ease;
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Reduced motion: keep state changes, drop movement. The spinner slows
+           instead of vanishing so "working" is still visible. */
+        @media (prefers-reduced-motion: reduce) {
+            .file-drop-zone, .progress-bar, .transition { transition: none !important; }
+            .animate-spin { animation-duration: 3s; }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <a href="{{ url_for('main.index') }}" class="flex items-center min-w-0">
+                    <i class="fas fa-file-pdf text-indigo-600 text-2xl mr-2 sm:mr-3"></i>
+                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 whitespace-nowrap"><span class="hidden sm:inline">Research </span>PDF Renamer</h1>
+                </a>
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <a href="{{ url_for('main.index') }}" class="hidden sm:inline-block text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium">Home</a>
+                    <div id="auth-section">
+                        <!-- Auth buttons and profile menu will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-100 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <!-- Developer Information -->
+            <div class="text-center space-y-3">
+                <!-- Developer Info & Links -->
+                <div>
+                    <p class="text-gray-700 text-sm">
+                        Developed by Dr. Junguk Hur, Associate Professor, University of North Dakota School of Medicine and Health Sciences
+                    </p>
+                    <p class="text-gray-600 text-xs mt-1">
+                        Supported by <a href="https://med.und.edu/research/transcend/index.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">TRANSCEND RDCDC</a> (NIH/NIGMS P20GM155890)
+                        and <a href="https://med.und.edu/research/computational-data/index.html" target="_blank" rel="noopener noreferrer" class="hover:text-indigo-600 transition">HPI-COBRE CDAC</a> (NIH/NIGMS P20GM113123)
+                    </p>
+                    <!-- Links -->
+                    <div class="flex justify-center items-center space-x-6 mt-3">
+                        <!-- Hur Lab (UND School of Medicine) -->
+                        <a href="https://med.und.edu/research/labs/hur/index.html" target="_blank" rel="noopener noreferrer"
+                           class="text-gray-600 hover:text-indigo-600 transition" title="Hur Lab (UND School of Medicine)" aria-label="Hur Lab (UND School of Medicine)">
+                            <i class="fas fa-flask"></i>
+                        </a>
+
+                        <!-- Hur Lab (hurlab.med.und.edu) -->
+                        <a href="http://hurlab.med.und.edu/hurlab/" target="_blank" rel="noopener noreferrer"
+                           class="text-gray-600 hover:text-indigo-600 transition" title="Hur Lab" aria-label="Hur Lab">
+                            <i class="fas fa-microscope"></i>
+                        </a>
+
+                        <!-- TRANSCEND RDCDC -->
+                        <a href="https://med.und.edu/research/transcend/index.html" target="_blank" rel="noopener noreferrer"
+                           class="text-gray-600 hover:text-indigo-600 transition" title="TRANSCEND RDCDC" aria-label="TRANSCEND RDCDC">
+                            <i class="fas fa-dna"></i>
+                        </a>
+
+                        <!-- Email -->
+                        <a href="mailto:und-hur-lab-tools@und.edu?subject=RE%3A%20UND%20Research%20PDF%20Renamer" class="text-gray-600 hover:text-indigo-600 transition" title="Contact" aria-label="Contact">
+                            <i class="fas fa-envelope"></i>
+                        </a>
+
+                        <!-- CTR-TRANSCEND GitHub -->
+                        <a href="https://github.com/orgs/CTR-TRANSCEND/repositories" target="_blank" rel="noopener noreferrer"
+                           class="text-gray-600 hover:text-indigo-600 transition" title="CTR-TRANSCEND GitHub" aria-label="CTR-TRANSCEND GitHub">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Privacy Notice & Version -->
+                <div class="pt-3 border-t border-gray-200">
+                    <p class="text-gray-600 text-xs">
+                        <i class="fas fa-shield-alt mr-1"></i>
+                        Your PDFs are processed securely with AI and deleted immediately. No files are stored.
+                        <span class="ml-2">Version {{ get_version() }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2" role="status" aria-live="polite"></div>
+
+    <!-- Modals -->
+    <div id="modal-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.22.0/dist/axios.min.js" integrity="sha384-fwqZ41RyKyKqHok2nJs3RlvbhfnG5NBrBq4PIf4CYkgMCyu/EVjQbXg2tvBcrEt2" crossorigin="anonymous"></script>
+    <!-- Set global API base URL for reverse proxy support -->
+    <script>
+        // Use request.script_root for reverse proxy support, default to '/api' for direct access
+        var scriptRoot = '{{ request.script_root }}';
+        window.APP_BASE_URL = (scriptRoot && scriptRoot !== '/') ? scriptRoot : '';
+        window.API_BASE_URL = window.APP_BASE_URL ? window.APP_BASE_URL + '/api' : '/api';
+        window.STATIC_URL = '{{ url_for('static', filename='') }}';
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
